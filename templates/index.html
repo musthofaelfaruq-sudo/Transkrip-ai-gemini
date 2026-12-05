@@ -1,0 +1,53 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f8fc"><title>Transkrip AI — Gemini</title>
+<style>
+:root{--blue:#315efb;--ink:#172033;--muted:#667085;--line:#e4e8f0;--bg:#f7f8fc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{width:min(780px,100%);margin:auto;padding:24px 16px 48px}.top{padding:12px 4px 20px}.brand{font-size:13px;font-weight:800;letter-spacing:.12em;color:var(--blue);text-transform:uppercase}
+h1{font-size:clamp(30px,7vw,42px);line-height:1.12;letter-spacing:-.04em;margin:10px 0}.desc{color:var(--muted);max-width:600px}
+.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px;margin:14px 0;box-shadow:0 8px 28px #17203308}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;background:#f0f2f8;padding:5px;border-radius:13px}
+.tab{border:0;border-radius:10px;padding:12px 8px;background:transparent;color:var(--muted);font:700 15px system-ui}.tab.on{background:white;color:var(--blue);box-shadow:0 1px 5px #1112}
+label{display:block;font-weight:750;margin:18px 0 8px}
+input[type=url],select,input[type=file]{width:100%;min-height:52px;border:1px solid #d8deea;border-radius:13px;padding:13px;background:#fff;color:var(--ink);font:inherit}
+input[type=file]{padding:11px;background:#fbfcff}
+small,.hint{display:block;color:var(--muted);font-size:13px;margin-top:7px}
+select{appearance:auto}
+button.primary{width:100%;min-height:54px;margin-top:20px;border:0;border-radius:14px;background:var(--blue);color:white;font:800 16px system-ui}
+button:disabled{opacity:.55}
+.notice{display:none;padding:13px 14px;border-radius:12px;background:#eef2ff;color:#2945a4;margin-top:14px;overflow-wrap:anywhere}
+.notice.bad{background:#fff0f0;color:#a32929}
+.result{display:none}.resulthead{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions a,.actions button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:10px 12px;text-decoration:none;font-weight:700;font-size:14px}
+#output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:55vh;overflow:auto;background:#fbfcff;border:1px solid var(--line);padding:16px;border-radius:13px;margin-top:14px;line-height:1.7}
+footer{font-size:12px;color:var(--muted);padding:10px 4px}
+[hidden]{display:none!important}
+@media(min-width:700px){main{padding-top:40px}.card{padding:26px}}
+</style></head><body><main>
+<header class="top"><div class="brand">Transkrip AI · Gemini</div><h1>Video jadi teks.<br>Langsung dari tablet.</h1><div class="desc">Tempel tautan Facebook atau pilih file video/audio. Hasil transkrip bisa disalin atau diunduh sebagai TXT dan SRT.</div></header>
+<section class="card">
+<div class="tabs"><button class="tab on" id="urltab" type="button">Tempel link</button><button class="tab" id="filetab" type="button">Unggah file</button></div>
+<form id="form">
+<div id="urlbox"><label for="url">Link video Facebook</label><input id="url" type="url" placeholder="https://www.facebook.com/watch/?v=..." autocomplete="url"><small>Link publik lebih mungkin berhasil. Link privat atau yang dibatasi server cloud bisa gagal—unduh videonya lalu pakai tab Unggah file.</small></div>
+<div id="filebox" hidden><label for="file">Pilih video/audio dari tablet</label><input id="file" type="file" accept="audio/*,video/mp4,video/webm,.m4a,.mp3,.wav,.ogg,.flac"><small>Maksimum 50 MB per file. Video yang lebih besar perlu dipotong atau dikompres.</small></div>
+<div><label for="language">Bahasa audio</label><select id="language"><option value="">Deteksi otomatis</option><option value="ar">Arab</option><option value="id">Indonesia</option><option value="en">Inggris</option><option value="ms">Melayu</option><option value="tr">Turki</option><option value="ur">Urdu</option></select></div>
+<div><label for="model">Model Gemini</label><select id="model"><option value="gemini-3.5-flash-lite">Cepat & Hemat — Gemini 3.5 Flash-Lite</option><option value="gemini-3.8-flash">Akurasi Lebih Tinggi — Gemini 3.8 Flash</option></select></div>
+<button class="primary" id="go" type="submit">Mulai transkripsi</button><div class="notice" id="status" role="status"></div>
+</form></section>
+<section class="card result" id="result"><div class="resulthead"><div><b>Hasil transkripsi</b><div id="meta" class="hint"></div></div><div class="actions"><a id="txt" href="#">Unduh TXT</a><a id="srt" href="#">Unduh SRT</a><button id="copy" type="button">Salin</button></div></div><div id="output" dir="auto"></div></section>
+<footer>Privasi: file dikirim sementara ke server aplikasi dan Google Gemini API untuk diproses, lalu dihapus setelah selesai.</footer>
+</main><script>
+let mode='url', transcript='';
+const $=id=>document.getElementById(id);
+function choose(m){mode=m;$('urlbox').hidden=m!=='url';$('filebox').hidden=m!=='file';$('urltab').classList.toggle('on',m==='url');$('filetab').classList.toggle('on',m==='file');}
+$('urltab').onclick=()=>choose('url');$('filetab').onclick=()=>choose('file');
+function status(t,bad=false){$('status').textContent=t;$('status').className='notice'+(bad?' bad':'');$('status').style.display='block';}
+$('form').onsubmit=async e=>{e.preventDefault();let fd=new FormData();
+if(mode==='url'){let u=$('url').value.trim();if(!u){status('Masukkan tautan Facebook.',true);return;}fd.append('url',u);}
+else{let f=$('file').files[0];if(!f){status('Pilih file terlebih dahulu.',true);return;}if(f.size>50*1024*1024){status('File lebih dari 50 MB. Kompres atau potong video terlebih dahulu.',true);return;}fd.append('file',f);}
+fd.append('language',$('language').value);fd.append('model',$('model').value);$('go').disabled=true;$('go').textContent='Memproses…';$('result').style.display='none';status('Sedang memproses. Jangan tutup halaman ini.');
+try{let r=await fetch('/api/transcribe',{method:'POST',body:fd});let d=await r.json();if(!r.ok)throw Error(d.error||'Transkripsi gagal.');
+transcript=d.text||'';$('output').textContent=transcript;$('meta').textContent=`Bahasa: ${d.language||'otomatis'}`;$('txt').href=d.txt_url;$('srt').href=d.srt_url;$('result').style.display='block';status('Transkripsi selesai. Silakan periksa hasilnya.');$('result').scrollIntoView({behavior:'smooth'});
+}catch(err){status(err.message,true)}finally{$('go').disabled=false;$('go').textContent='Mulai transkripsi';}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(transcript);status('Teks berhasil disalin.')}catch(e){status('Fitur salin tidak didukung browser ini.',true)}};
+</script></body></html>
